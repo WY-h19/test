@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菩提阁 · 后台管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f6f7f9;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ---------- 侧边栏 ---------- */
+        .sidebar {
+            width: 210px;
+            background: #2f3640;
+            color: #fff;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 22px 20px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .logo .mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #f5a623;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .menu { margin-top: 10px; }
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 24px;
+            font-size: 14px;
+            cursor: pointer;
+            color: #dcdde1;
+            transition: background .2s, color .2s;
+        }
+        .menu-item .icon { font-size: 16px; }
+        .menu-item:hover { background: #3d4551; }
+        .menu-item.active {
+            background: #f5a623;
+            color: #2f3640;
+            font-weight: 600;
+        }
+
+        /* ---------- 主区域 ---------- */
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .topbar {
+            background: #fff;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+        .topbar .title { font-size: 16px; font-weight: 600; color: #343a40; }
+        .topbar .right { display: flex; align-items: center; gap: 14px; font-size: 14px; color: #495057; }
+        .btn-logout {
+            border: none;
+            background: transparent;
+            color: #495057;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .content { padding: 24px; }
+
+        /* ---------- 工具条 ---------- */
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .toolbar .left, .toolbar .right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .search {
+            width: 240px;
+            padding: 9px 12px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+        }
+        .search::placeholder { color: #adb5bd; }
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 9px 14px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-dark { background: #343a40; color: #fff; }
+        .btn-yellow { background: #f5a623; color: #fff; font-weight: 600; }
+        .link-btn { background: none; border: none; cursor: pointer; font-size: 13px; padding: 0 4px; }
+        .link-del { color: #f5222d; }
+        .link-edit { color: #1890ff; }
+        .link-onoff { color: #fa8c16; }
+        .date-range { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #868e96; }
+        .date-range input {
+            width: 150px; padding: 9px 10px; border: 1px solid #e9ecef; border-radius: 6px; font-size: 13px; outline: none;
+        }
+
+        /* ---------- 表格 ---------- */
+        .panel {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+            overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead th {
+            background: #f8f9fa;
+            color: #868e96;
+            font-weight: 600;
+            padding: 13px 12px;
+            text-align: left;
+        }
+        tbody td { padding: 13px 12px; border-bottom: 1px solid #f1f3f5; color: #495057; }
+        tbody tr:hover { background: #fcfcfd; }
+        .thumb {
+            width: 38px; height: 38px; border-radius: 6px;
+            background: #f1f3f5; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .status-on { color: #2b8a3e; }
+        .status-off { color: #fa5252; }
+        .empty { text-align: center; color: #adb5bd; padding: 60px 0 !important; }
+
+        /* ---------- 分页 ---------- */
+        .pager {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 16px 12px;
+            font-size: 13px;
+            color: #868e96;
+        }
+        .pager select { padding: 5px 8px; border: 1px solid #e9ecef; border-radius: 4px; font-size: 13px; }
+        .pager .page-num { color: #f5a623; font-weight: 600; }
+
+        .panel-page { display: none; }
+        .panel-page.active { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- 侧边栏 -->
+<aside class="sidebar">
+    <div class="logo"><span class="mark">🍚</span>菩提阁</div>
+    <nav class="menu">
+        <div class="menu-item active" data-page="category" onclick="switchPage('category')">
+            <span class="icon">🗂</span>分类管理
+        </div>
+        <div class="menu-item" data-page="dish" onclick="switchPage('dish')">
+            <span class="icon">🍲</span>菜品管理
+        </div>
+        <div class="menu-item" data-page="setmeal" onclick="switchPage('setmeal')">
+            <span class="icon">📦</span>套餐管理
+        </div>
+        <div class="menu-item" data-page="order" onclick="switchPage('order')">
+            <span class="icon">📋</span>订单明细
+        </div>
+    </nav>
+</aside>
+
+<!-- 主区域 -->
+<div class="main">
+    <header class="topbar">
+        <span class="title" id="page-title">分类管理</span>
+        <div class="right">
+            <span id="welcome">未登录</span>
+            <button class="btn-logout" title="退出登录" onclick="logout()">⏻</button>
+        </div>
+    </header>
+
+    <div class="content">
+
+        <!-- 1. 分类管理 -->
+        <section class="panel-page active" id="page-category">
+            <div class="toolbar">
+                <div class="left">
+                    <button class="btn btn-dark" onclick="demoTip()">+ 新增菜品分类</button>
+                    <button class="btn btn-yellow" onclick="demoTip()">+ 新增套餐分类</button>
+                </div>
+            </div>
+            <div class="panel">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>分类名称</th><th>分类类型</th><th>操作时间</th><th>排序</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="category-body"></tbody>
+                </table>
+                <div class="pager">
+                    <span>共 <span id="category-total">7</span> 条</span>
+                    <select><option>10条/页</option></select>
+                    <span>‹</span><span class="page-num">1</span><span>›</span>
+                    <span>前往 1 页</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 菜品管理 -->
+        <section class="panel-page" id="page-dish">
+            <div class="toolbar">
+                <div class="left">
+                    <input class="search" placeholder="请输入菜品名称">
+                </div>
+                <div class="right">
+                    <button class="link-btn link-del" onclick="demoTip()">批量删除</button>
+                    <button class="link-btn link-edit" onclick="demoTip()">批量启售</button>
+                    <button class="link-btn link-onoff" onclick="demoTip()">批量停售</button>
+                    <button class="btn btn-yellow" onclick="demoTip()">+ 新增菜品</button>
+                </div>
+            </div>
+            <div class="panel">
+                <table>
+                    <thead>
+                    <tr>
+                        <th style="width:36px"></th>
+                        <th>菜品名称</th><th>图片</th><th>菜品分类</th><th>售价</th><th>售卖状态</th><th>最后操作时间</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="dish-body"></tbody>
+                </table>
+                <div class="pager">
+                    <span>共 20 条</span>
+                    <select><option>10条/页</option></select>
+                    <span>‹</span><span class="page-num">1</span><span>2</span><span>›</span>
+                    <span>前往 1 页</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 套餐管理 -->
+        <section class="panel-page" id="page-setmeal">
+            <div class="toolbar">
+                <div class="left">
+                    <input class="search" placeholder="请输入套餐名称">
+                </div>
+                <div class="right">
+                    <button class="link-btn link-del" onclick="demoTip()">批量删除</button>
+                    <button class="link-btn link-edit" onclick="demoTip()">批量启售</button>
+                    <button class="link-btn link-onoff" onclick="demoTip()">批量停售</button>
+                    <button class="btn btn-yellow" onclick="demoTip()">+ 新增套餐</button>
+                </div>
+            </div>
+            <div class="panel">
+                <table>
+                    <thead>
+                    <tr>
+                        <th style="width:36px"></th>
+                        <th>套餐名称</th><th>图片</th><th>套餐分类</th><th>套餐价</th><th>售卖状态</th><th>最后操作时间</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="setmeal-body"></tbody>
+                </table>
+                <div class="pager">
+                    <span>共 2 条</span>
+                    <select><option>10条/页</option></select>
+                    <span>‹</span><span class="page-num">1</span><span>›</span>
+                    <span>前往 1 页</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 订单明细 -->
+        <section class="panel-page" id="page-order">
+            <div class="toolbar">
+                <div class="left">
+                    <input class="search" placeholder="请输入订单号">
+                    <div class="date-range">
+                        <input type="date"> 至 <input type="date">
+                    </div>
+                    <button class="btn btn-yellow" onclick="demoTip()">查询</button>
+                </div>
+            </div>
+            <div class="panel">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>订单号</th><th>订单状态</th><th>用户</th><th>手机号</th><th>地址</th><th>下单时间</th><th>实收金额</th><th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr><td colspan="8" class="empty">暂无数据</td></tr>
+                    </tbody>
+                </table>
+                <div class="pager">
+                    <span>共 0 条</span>
+                    <select><option>10条/页</option></select>
+                    <span>‹</span><span class="page-num">1</span><span>›</span>
+                    <span>前往 1 页</span>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<script>
+    // ---------- 登录守卫：没有管理端令牌直接退回管理端登录页 ----------
+    if (!localStorage.getItem('admin_token')) {
+        location.href = '/backend/page/login/login.html';
+    }
+
+    const pageTitles = { category: '分类管理', dish: '菜品管理', setmeal: '套餐管理', order: '订单明细' };
+
+    // ---------- 演示数据（本作业只做注册登录，后台业务表格为静态演示数据） ----------
+    const categories = [
+        { name: '湘菜',     type: '菜品分类', time: '2022-12-15 20:25:23', sort: 1 },
+        { name: '川菜',     type: '菜品分类', time: '2022-11-02 14:27:22', sort: 2 },
+        { name: '粤菜',     type: '菜品分类', time: '2022-12-09 14:37:13', sort: 3 },
+        { name: '商务套餐', type: '套餐分类', time: '2022-09-14 14:43:45', sort: 5 },
+        { name: '儿童套餐', type: '套餐分类', time: '2022-09-14 14:39:05', sort: 6 },
+        { name: '饮品',     type: '菜品分类', time: '2022-09-14 14:39:15', sort: 11 },
+        { name: '主食',     type: '菜品分类', time: '2022-09-14 14:39:19', sort: 12 }
+    ];
+
+    const dishes = [
+        { emoji: '🍲', name: '老火靓汤',   cat: '粤菜', price: '¥48',  on: true,  time: '2023-02-27 10:26:14' },
+        { emoji: '🦆', name: '盐水鸭嘴',   cat: '粤菜', price: '¥108', on: true,  time: '2023-02-27 10:26:19' },
+        { emoji: '🐷', name: '烤乳猪',     cat: '粤菜', price: '¥388', on: false, time: '2023-02-27 10:25:39' },
+        { emoji: '🐔', name: '白切鸡',     cat: '粤菜', price: '¥66',  on: true,  time: '2023-02-27 10:21:48' },
+        { emoji: '🥩', name: '脆皮烧肉',   cat: '粤菜', price: '¥118', on: false, time: '2023-02-27 10:20:27' },
+        { emoji: '🐟', name: '鱼香肉丝',   cat: '粤菜', price: '¥20',  on: true,  time: '2023-02-27 09:39:00' },
+        { emoji: '🌶', name: '麻辣水煮鱼', cat: '粤菜', price: '¥118', on: true,  time: '2023-02-27 09:36:15' },
+        { emoji: '🥬', name: '蒜蓉生菜',   cat: '粤菜', price: '¥16',  on: true,  time: '2023-02-27 08:55:13' },
+        { emoji: '🍛', name: '咖喱鸡块',   cat: '粤菜', price: '¥38',  on: true,  time: '2023-02-27 08:55:13' },
+        { emoji: '🥘', name: '孜然牛肉',   cat: '粤菜', price: '¥58',  on: true,  time: '2023-02-27 08:54:30' }
+    ];
+
+    const setmeals = [
+        { emoji: '🍱', name: '工作日超值A套餐', cat: '商务套餐', price: '¥108', on: true, time: '2023-03-13 16:09:40' },
+        { emoji: '🧒', name: '儿童套餐A计划',   cat: '儿童套餐', price: '¥40',  on: true, time: '2023-02-15 15:52:55' }
+    ];
+
+    function renderCategories() {
+        document.getElementById('category-body').innerHTML = categories.map(c => `
+            <tr>
+                <td>${c.name}</td><td>${c.type}</td><td>${c.time}</td><td>${c.sort}</td>
+                <td>
+                    <button class="link-btn link-edit" onclick="demoTip()">修改</button>
+                    <button class="link-btn link-del" onclick="demoTip()">删除</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    function renderDishes() {
+        document.getElementById('dish-body').innerHTML = dishes.map(d => `
+            <tr>
+                <td><input type="checkbox"></td>
+                <td>${d.name}</td>
+                <td><span class="thumb">${d.emoji}</span></td>
+                <td>${d.cat}</td><td>${d.price}</td>
+                <td class="${d.on ? 'status-on' : 'status-off'}">${d.on ? '启售' : '停售'}</td>
+                <td>${d.time}</td>
+                <td>
+                    <button class="link-btn link-edit" onclick="demoTip()">修改</button>
+                    <button class="link-btn link-onoff" onclick="demoTip()">${d.on ? '停售' : '启售'}</button>
+                    <button class="link-btn link-del" onclick="demoTip()">删除</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    function renderSetmeals() {
+        document.getElementById('setmeal-body').innerHTML = setmeals.map(s => `
+            <tr>
+                <td><input type="checkbox"></td>
+                <td>${s.name}</td>
+                <td><span class="thumb">${s.emoji}</span></td>
+                <td>${s.cat}</td><td>${s.price}</td>
+                <td class="${s.on ? 'status-on' : 'status-off'}">${s.on ? '启售' : '停售'}</td>
+                <td>${s.time}</td>
+                <td>
+                    <button class="link-btn link-edit" onclick="demoTip()">修改</button>
+                    <button class="link-btn link-onoff" onclick="demoTip()">${s.on ? '停售' : '启售'}</button>
+                    <button class="link-btn link-del" onclick="demoTip()">删除</button>
+                </td>
+            </tr>`).join('');
+    }
+
+    function switchPage(page) {
+        document.querySelectorAll('.panel-page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + page).classList.add('active');
+        document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('active', m.dataset.page === page));
+        document.getElementById('page-title').textContent = pageTitles[page];
+    }
+
+    function demoTip() {
+        alert('演示页面：本作业只实现注册登录，分类 / 菜品 / 套餐 / 订单的增删改查未接入后端。');
+    }
+
+    // ---------- 拉取当前登录人信息 ----------
+    async function loadInfo() {
+        const resp = await fetch('/admin/info', { headers: { token: localStorage.getItem('admin_token') } });
+        const res = await resp.json();
+        if (res.code === 401) {
+            localStorage.removeItem('admin_token');
+            location.href = '/backend/page/login/login.html';
+            return;
+        }
+        if (res.code === 1) {
+            document.getElementById('welcome').textContent = res.data.name || res.data.username;
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_info');
+        location.href = '/backend/page/login/login.html';
+    }
+
+    renderCategories();
+    renderDishes();
+    renderSetmeals();
+    loadInfo();
+</script>
+</body>
+</html>

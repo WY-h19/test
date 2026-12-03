@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食光外卖 · 首页</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: #f6f7f9;
+            min-height: 100vh;
+        }
+        .topbar {
+            background: #e8590c;
+            color: #fff;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .topbar .logo { font-size: 18px; font-weight: 700; }
+        .topbar .right { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+        .btn-logout {
+            border: 1px solid rgba(255,255,255,.6);
+            background: transparent;
+            color: #fff;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .wrap { max-width: 900px; margin: 0 auto; padding: 20px; }
+        .banner {
+            background: linear-gradient(120deg, #ff922b, #e8590c);
+            border-radius: 16px;
+            color: #fff;
+            padding: 26px;
+            margin-bottom: 20px;
+        }
+        .banner h2 { font-size: 22px; margin-bottom: 6px; }
+        .banner p { opacity: .9; font-size: 14px; }
+        .chips { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+        .chip {
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 20px;
+            padding: 7px 16px;
+            font-size: 13px;
+            color: #666;
+            cursor: pointer;
+        }
+        .chip.active { background: #fff3e8; color: #e8590c; border-color: #ffd8bf; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+        .dish {
+            background: #fff;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 4px 14px rgba(0,0,0,.05);
+        }
+        .dish .cover { font-size: 38px; margin-bottom: 10px; }
+        .dish .name { font-size: 15px; font-weight: 600; color: #343a40; margin-bottom: 6px; }
+        .dish .desc { font-size: 12px; color: #adb5bd; margin-bottom: 10px; }
+        .dish .foot { display: flex; justify-content: space-between; align-items: center; }
+        .price { color: #e8590c; font-weight: 700; }
+        .cart-btn {
+            border: none;
+            background: #fff3e8;
+            color: #e8590c;
+            border-radius: 6px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <div class="logo">🛵 食光外卖</div>
+        <div class="right">
+            <span id="welcome">未登录</span>
+            <button class="btn-logout" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="wrap">
+        <div class="banner">
+            <h2>中午吃点什么？</h2>
+            <p>附近美食 30 分钟送达，新用户下单立减 10 元</p>
+        </div>
+
+        <div class="chips">
+            <div class="chip active">热门推荐</div>
+            <div class="chip">快餐便当</div>
+            <div class="chip">奶茶饮品</div>
+            <div class="chip">烧烤夜宵</div>
+            <div class="chip">甜品蛋糕</div>
+        </div>
+
+        <div class="grid" id="dish-grid"></div>
+    </div>
+
+<script>
+    // ---------- 登录守卫：没有用户令牌直接退回登录页 ----------
+    if (!localStorage.getItem('user_token')) {
+        location.href = '/front/login.html';
+    }
+
+    const dishes = [
+        { emoji: '🍚', name: '红烧牛肉饭', desc: '软烂牛肉 · 配卤蛋', price: 26.8 },
+        { emoji: '🍜', name: '藤椒鸡丝面', desc: '麻辣鲜香 · 现煮', price: 18.5 },
+        { emoji: '🍔', name: '双层芝士汉堡', desc: '牛肉饼 · 现炸薯条', price: 32.0 },
+        { emoji: '🍗', name: '蜜汁烤鸡腿饭', desc: '奥尔良口味 · 蔬菜搭配', price: 22.9 },
+        { emoji: '🥤', name: '珍珠奶茶', desc: '三分糖 · 冰爽解腻', price: 12.0 },
+        { emoji: '🍰', name: '芒果慕斯蛋糕', desc: '清甜不腻 · 小份装', price: 19.9 }
+    ];
+
+    function renderDishes() {
+        document.getElementById('dish-grid').innerHTML = dishes.map(d => `
+            <div class="dish">
+                <div class="cover">${d.emoji}</div>
+                <div class="name">${d.name}</div>
+                <div class="desc">${d.desc}</div>
+                <div class="foot">
+                    <span class="price">¥${d.price.toFixed(2)}</span>
+                    <button class="cart-btn" onclick="alert('已加入购物车（演示）')">加入购物车</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadInfo() {
+        const resp = await fetch('/user/info', { headers: { token: localStorage.getItem('user_token') } });
+        const res = await resp.json();
+        if (res.code === 401) {
+            localStorage.removeItem('user_token');
+            location.href = '/front/login.html';
+            return;
+        }
+        if (res.code === 1) {
+            document.getElementById('welcome').textContent = '你好，' + (res.data.name || res.data.phone);
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem('user_token');
+        localStorage.removeItem('user_info');
+        location.href = '/front/login.html';
+    }
+
+    renderDishes();
+    loadInfo();
+</script>
+</body>
+</html>

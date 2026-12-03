@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菩提阁 · 管理端登录</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            min-height: 100vh;
+            display: flex;
+        }
+        /* 左侧菜品视觉区 */
+        .left {
+            flex: 1;
+            background: linear-gradient(135deg, #3d5a45 0%, #2c3e33 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .left .big { font-size: 150px; filter: drop-shadow(0 16px 30px rgba(0,0,0,.35)); }
+        .left .slogan {
+            position: absolute;
+            bottom: 36px;
+            left: 40px;
+            color: rgba(255,255,255,.85);
+            font-size: 18px;
+            letter-spacing: 2px;
+        }
+        /* 右侧登录表单 */
+        .right {
+            width: 440px;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 0 56px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 48px;
+        }
+        .logo .mark {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: #f5a623;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+        }
+        .logo .name { font-size: 26px; font-weight: 700; color: #343a40; letter-spacing: 4px; }
+        .field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #dee2e6;
+            margin-bottom: 28px;
+            padding-bottom: 10px;
+        }
+        .field .icon { font-size: 18px; color: #adb5bd; }
+        .field input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 15px;
+            padding: 6px 0;
+            background: transparent;
+        }
+        .btn-login {
+            width: 100%;
+            margin-top: 12px;
+            padding: 13px;
+            border: none;
+            border-radius: 24px;
+            background: #f5a623;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .2s;
+        }
+        .btn-login:active { opacity: .85; }
+        .msg {
+            margin-top: 18px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+        }
+        .msg.err { display: block; background: #fff5f5; color: #c92a2a; }
+        .to-user {
+            margin-top: 26px;
+            text-align: center;
+            font-size: 13px;
+        }
+        .to-user a { color: #f5a623; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="left">
+        <div class="big">🍲</div>
+        <div class="slogan">菩提阁 · 用心做好每一餐</div>
+    </div>
+
+    <div class="right">
+        <div class="logo">
+            <span class="mark">🍚</span>
+            <span class="name">菩提阁</span>
+        </div>
+
+        <div class="field">
+            <span class="icon">👤</span>
+            <input id="username" placeholder="登录账号" autocomplete="username">
+        </div>
+        <div class="field">
+            <span class="icon">🔒</span>
+            <input id="password" type="password" placeholder="登录密码" autocomplete="current-password">
+        </div>
+
+        <button class="btn-login" onclick="adminLogin()">登 录</button>
+        <div class="msg" id="msg"></div>
+
+        <div class="to-user">扫码下单用户端？<a href="/front/login.html">返回用户登录</a></div>
+    </div>
+
+<script>
+    // 已登录则直接进入后台首页
+    if (localStorage.getItem('admin_token')) {
+        location.href = '/backend/index.html';
+    }
+
+    function showMsg(text) {
+        const el = document.getElementById('msg');
+        el.className = 'msg err';
+        el.textContent = text;
+    }
+
+    async function adminLogin() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        if (!username || !password) {
+            showMsg('请输入账号和密码');
+            return;
+        }
+        try {
+            const resp = await fetch('/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const res = await resp.json();
+            if (res.code !== 1) throw new Error(res.msg || '登录失败');
+            localStorage.setItem('admin_token', res.data.token);
+            localStorage.setItem('admin_info', JSON.stringify(res.data));
+            // 登录成功 → 进入后台管理首页
+            location.href = '/backend/index.html';
+        } catch (e) {
+            showMsg(e.message);
+        }
+    }
+
+    // 回车提交
+    document.getElementById('password').addEventListener('keydown', e => {
+        if (e.key === 'Enter') adminLogin();
+    });
+</script>
+</body>
+</html>
