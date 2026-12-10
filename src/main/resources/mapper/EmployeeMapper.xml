@@ -49,4 +49,5 @@
         where username = #{username}
         <if test="excludeId != null">and id != #{excludeId}</if>
     </select>
+
 </mapper>

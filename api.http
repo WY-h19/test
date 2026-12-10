@@ -21,12 +21,12 @@ Content-Type: application/json
 
 {
   "username": "admin",
-  "password": "Abcdef1!"
+  "password": "ShiGuang@2026"
 }
 
 
 ### 2. 管理端登录 —— 密码错误
-# 期望：code=0，msg=账号或密码错误
+# 期望：code=4001，msg=账号或密码错误
 POST {{host}}/admin/login
 Content-Type: application/json
 
@@ -37,7 +37,7 @@ Content-Type: application/json
 
 
 ### 3. 管理端登录 —— 账号不存在
-# 期望：code=0，msg 同样是「账号或密码错误」
+# 期望：code=4001，msg 同样是「账号或密码错误」
 # ★ 对比第 2 条：两条错误信息一模一样，这就是防「账号枚举」
 POST {{host}}/admin/login
 Content-Type: application/json
@@ -49,7 +49,7 @@ Content-Type: application/json
 
 
 ### 4. 管理端登录 —— 账号被停用
-# 期望：code=0，msg=该账号已被禁用，请联系管理员
+# 期望：code=4001，msg=该账号已被禁用，请联系管理员
 # 说明：密码是对的，但 status=0，卡在第三道关卡
 POST {{host}}/admin/login
 Content-Type: application/json
@@ -61,7 +61,7 @@ Content-Type: application/json
 
 
 ### 5. 查当前登录人 —— 带令牌
-# 期望：code=1，返回 admin 的信息
+# 期望：code=200，返回 admin 的信息
 GET {{host}}/admin/info
 token: {{adminToken}}
 
@@ -79,7 +79,7 @@ token: {{userToken}}
 
 
 ### 8. 新增管理端账号（管理端的「注册」）
-# 期望：code=1，账号创建成功
+# 期望：code=200，账号创建成功
 # 密码强度：≥8 位，含大写、小写、特殊字符，例如 Abcdef1!
 POST {{host}}/admin/employee
 Content-Type: application/json
@@ -95,7 +95,7 @@ token: {{adminToken}}
 
 
 ### 9. 再新增一次同名账号
-# 期望：code=0，msg=账号已存在，请更换
+# 期望：code=4001，msg=账号已存在，请更换
 POST {{host}}/admin/employee
 Content-Type: application/json
 token: {{adminToken}}
@@ -109,7 +109,7 @@ token: {{adminToken}}
 
 
 ### 10. 修改密码 —— 原密码错误
-# 期望：code=0，msg=原密码不正确
+# 期望：code=4001，msg=原密码不正确
 PUT {{host}}/admin/password
 Content-Type: application/json
 token: {{adminToken}}
@@ -121,17 +121,17 @@ token: {{adminToken}}
 
 
 ### 11. 用户端发验证码
-# 期望：code=1；验证码为 6 位随机数，只打印在后端控制台，不返回前端
+# 期望：code=200；验证码为 6 位随机数，只打印在后端控制台，不返回前端
 POST {{host}}/user/sendCode?phone=13800001111
 
 
 ### 12. 用户端发验证码 —— 手机号格式错误
-# 期望：code=0，msg=手机号格式不正确
+# 期望：code=4001，msg=手机号格式不正确
 POST {{host}}/user/sendCode?phone=12345
 
 
 ### 13. 用户端登录 —— 第一次（自动注册）
-# 期望：code=1，msg=欢迎新用户，已自动注册，isNewUser=true
+# 期望：code=200，msg=欢迎新用户，已自动注册，isNewUser=true
 # 注意：code 填后端控制台打印出来的 6 位随机验证码
 POST {{host}}/user/login
 Content-Type: application/json
@@ -143,7 +143,7 @@ Content-Type: application/json
 
 
 ### 14. 用户端登录 —— 第二次（同一个手机号）
-# 期望：code=1，msg=登录成功，isNewUser=false
+# 期望：code=200，msg=登录成功，isNewUser=false
 # 注意：需重新调用第 11 条获取新的验证码
 POST {{host}}/user/login
 Content-Type: application/json
@@ -155,7 +155,7 @@ Content-Type: application/json
 
 
 ### 15. 用户端登录 —— 验证码错误
-# 期望：code=0，msg=验证码不正确或已过期
+# 期望：code=4001，msg=验证码不正确或已过期
 POST {{host}}/user/login
 Content-Type: application/json
 
@@ -166,7 +166,7 @@ Content-Type: application/json
 
 
 ### 16. 查当前用户 —— 带用户令牌
-# 期望：code=1，返回手机号和昵称
+# 期望：code=200，返回手机号和昵称
 GET {{host}}/user/info
 token: {{userToken}}
 
@@ -175,3 +175,32 @@ token: {{userToken}}
 # 期望：code=401
 GET {{host}}/user/info
 token: {{adminToken}}
+### 18. 按编号查账号（TASK 01）
+# 期望：code=200，返回 id=3 的账号信息；password 已被 Service 抹成 null，不会泄露哈希
+GET {{host}}/admin/employee/3
+token: {{adminToken}}
+
+
+### 19. 按编号查账号 —— 不带令牌
+# 期望：code=401，msg=登录已失效，请重新登录
+GET {{host}}/admin/employee/3
+
+
+### 20. 按编号查账号 —— 编号不存在
+# 期望：code=200，但 data=null（查不到就是查不到，不是错误）
+GET {{host}}/admin/employee/9999
+token: {{adminToken}}
+
+### 管理员登录，获取token
+POST http://localhost:8090/admin/login
+Content-Type: application/json
+
+{
+  "username":"admin",
+  "password":"ShiGuang@2026"
+}
+
+### 根据id查询员工，把数字1换成你想查的id
+GET http://localhost:8090/admin/employee/2
+Authorization: eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTY4NzE2NzEsImV4cCI6MTc5NzQ3NjQ3MX0.bm8tkyLpUBuu1ZgMH9cTkcWWezb18XLS6197xGsTLos
+
